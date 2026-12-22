@@ -110,8 +110,12 @@ def main():
         kf=KF[e['type']](e); peaks.append((round(kf[0][0],2),round(kf[-1][0],2),max(z for _,z in kf),e.get("label","")))
     print(f"{len(events)} events, {w}x{h} @ {fps:.3f}fps:")
     for s,en,pk,l in peaks: print(f"  {s:6.2f}-{en:6.2f}  peak {pk:.2f}  {l}")
+    # -filter_complex_script was removed in recent ffmpeg (replaced by -/filter_complex, ffmpeg 7+).
+    # Passing the graph inline works on every version; long graphs go through the file only past the
+    # Windows command-line limit.
+    graph=["-filter_complex",filt] if len(filt)<20000 else ["-/filter_complex",ftxt]
     cmd=["ffmpeg","-y","-v","error","-stats","-i",args.input,
-         "-filter_complex_script",ftxt,"-map","[v]","-map","0:a",
+         *graph,"-map","[v]","-map","0:a",
          "-c:v","libx264","-crf",str(args.crf),"-preset","medium","-pix_fmt","yuv420p",
          "-c:a","copy","-movflags","+faststart",output]
     subprocess.run(cmd, check=True)
